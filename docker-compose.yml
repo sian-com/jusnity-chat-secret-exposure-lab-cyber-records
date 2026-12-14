@@ -1,0 +1,62 @@
+name: jusnity-chat-secret-exposure-lab-main
+
+# 教材用の脆弱構成（main）。ホストへの公開は 127.0.0.1 の 25360（チャット）と 25361（管理コンソール）だけ。
+# db はホストへ公開せず、外へ出られない internal ネットワークにだけ置く。
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: lab_chat
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: demo_pg_root_pass_change_me
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d lab_chat"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  chat:
+    build: ./app
+    command: ["uvicorn", "chat_main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DATABASE_URL: postgresql://chat_app:chat_app_demo_pass@db:5432/lab_chat
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LAB_PORT:-25360}:8000"
+    networks:
+      - frontend
+      - backend
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  console:
+    build: ./app
+    command: ["uvicorn", "console_main:app", "--host", "0.0.0.0", "--port", "8100"]
+    environment:
+      DATABASE_URL: postgresql://console_app:console_app_demo_pass@db:5432/lab_chat
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LAB_CONSOLE_PORT:-25361}:8100"
+    networks:
+      - frontend
+      - backend
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  frontend:
+  backend:
+    internal: true
