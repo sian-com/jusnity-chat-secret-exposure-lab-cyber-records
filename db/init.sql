@@ -99,7 +99,7 @@ INSERT INTO chat.sessions (member_id, token_hash, device_label, created_at) VALU
   (2, encode(sha256(convert_to('sess-demo-suzuki', 'UTF8')), 'hex'),             '鈴木の自席PC',                 now() - interval '1 hour'),
   (2, encode(sha256(convert_to('sess-demo-suzuki-old-tablet', 'UTF8')), 'hex'),  '鈴木の旧タブレット',           now() - interval '40 days'),
   (3, encode(sha256(convert_to('sess-demo-tanaka', 'UTF8')), 'hex'),             '田中の端末',                   now() - interval '1 hour'),
-  (4, encode(sha256(convert_to('sess-demo-former-staff', 'UTF8')), 'hex'),       '退職者の端末（停止前に発行）', now() - interval '10 days');
+  (4, encode(sha256(convert_to('sess-demo-former-staff', 'UTF8')), 'hex'),       '退職者の端末（停止の直前に発行）', now() - interval '30 minutes');
 
 INSERT INTO chat.rooms (room_id, room_name) VALUES
   (101, '案件A 進行（社内）'),
