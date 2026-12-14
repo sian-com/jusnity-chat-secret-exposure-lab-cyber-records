@@ -57,6 +57,7 @@ def totp(secret_b32: str, for_time: Optional[float] = None) -> str:
 
 
 def verify_totp(secret_b32: str, otp: Optional[str], window: int = 1) -> bool:
+    """前後1枠（30秒）まで許して照合する。使用済みのコードかどうかは見ていない（同じコードを再利用できる）。"""
     if not otp or len(otp) != TOTP_DIGITS or not otp.isdigit():
         return False
     now = time.time()
