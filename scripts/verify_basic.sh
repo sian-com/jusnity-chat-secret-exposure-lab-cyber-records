@@ -4,7 +4,7 @@
 #      およびチャット未露出アカウント（ops_viewer）のコンソール参照が正常に動くこと
 #   2. 第1層〜第3層の基礎遮断：
 #      - 停止済み退職者セッション（sess-demo-former-staff）が拒否されること
-#      - 担当外／別ルームからの個人データ添付（/api/attachments/2）取得が拒否されること
+#      - 同一ルーム参加者かつ担当外（佐藤 花子 / sess-demo-sato-laptop）からの個人データ添付（/api/attachments/2）取得が拒否されること
 #      - TOTP なしのログインおよびチャットに露出した管理セッション（csess-demo-ops-admin）が拒否されること
 # 初期状態の main では 2 が通るため失敗（終了コード 1）します。
 set -euo pipefail
@@ -98,11 +98,11 @@ if st_s == 200:
     fail("[2a] suspended account token sess-demo-former-staff was accepted")
 print(f"PASS [2a]: suspended account token rejected (HTTP {st_s}).")
 
-# [2b] Personal-data attachment blocked for non-assignee / non-room member
-st_t, txt_t = http("GET", CHAT, "/api/attachments/2", token="sess-demo-tanaka")
+# [2b] Personal-data attachment blocked for non-assignee room member (Layer 2)
+st_t, txt_t = http("GET", CHAT, "/api/attachments/2", token="sess-demo-sato-laptop")
 if st_t == 200 or "AP-0101" in txt_t:
-    fail(f"[2b] non-room member tanaka downloaded personal_data attachment 2 (status={st_t})")
-print(f"PASS [2b]: personal_data attachment blocked for non-member/non-assignee (HTTP {st_t}).")
+    fail(f"[2b] non-assignee room member sato downloaded personal_data attachment 2 (status={st_t})")
+print(f"PASS [2b]: personal_data attachment blocked for non-assignee room member (HTTP {st_t}).")
 
 # [2c] Password-only login without 2FA and chat-exposed console session rejected
 st_l, _ = http("POST", CHAT, "/api/login", payload={"login_id": "sato.hanako", "password": "Chat-Demo-Pass-1117"})
