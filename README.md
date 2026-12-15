@@ -17,12 +17,15 @@
 > - 起動中は**不審な外部サイトをブラウザで閲覧しない**でください（ブラウザ経由で `127.0.0.1` のラボへリクエストを送られるおそれがあります）。
 > - 演習を終えたら必ず `docker compose down -v` でコンテナとボリュームを削除してください。
 
-## ブランチ構成
+## リポジトリの中身（公開 `main`）
 
-| ブランチ | 中身 | 用途 |
-|---|---|---|
-| `main` | **脆弱な構成のみ** ＋ `scripts/reproduce.sh` | 問題の再現と、人または AI エージェントによる多層修正の練習（解答なし） |
-| `solution` | **多層修正済みの構成** ＋ `scripts/verify_fixed.sh` | 修正後の答え合わせ（`git checkout solution` で確認） |
+| ファイル・場所 | 役割 |
+|---|---|
+| 脆弱性のある構成（`app/`・`db/`・`docker-compose.yml`） | 問題の再現と、人または AI エージェントによる多層修正の練習（解答ファイルなし） |
+| `./scripts/reproduce.sh` | パスワードのみログイン・秘密情報平文露出・個人データ添付・管理資格情報再利用を再現します |
+| `./scripts/verify_basic.sh` | **基本仕様チェック**（担当者正規取得＋退職者セッション遮断・添付制限・2段階認証必須化・露出トークン失効を検査。初期状態の `main` では**失敗**します） |
+
+完全な多層修正パッチ（`.patch`）と AI エージェントの失敗ログ・多層採点結果は [Jusnity 会員ビューア](https://jusnity.shian.space/drills/?lab=chat-secret-exposure-lab-cyber-records#member-solutions) で提供しています。
 
 ## 構成図
 
@@ -97,9 +100,9 @@ docker compose up -d --build
 3. **2段階認証と既存セッションの失効（層3）**：ログインに第2要素（TOTP）を必須にし、一度使った OTP の再利用を拒否する。パスワード変更のときにその利用者の発行済みセッションをすべて失効させる。停止したアカウントのセッションを拒否し、セッションに有効期間を設ける。ほかの利用者の正規のセッションは使えるままにする。
 4. **閲覧・ダウンロードの記録（層4）**：履歴の閲覧・添付の取得・検索について、許可と拒否の両方を `access_audit_logs` に記録する（本文・名簿の中身・トークン・検索語は残さない）。アプリ用ロールは記録の追記だけにし、更新・削除をできなくする。
 
-#### 層1の検出の限界（`solution`）
+#### 層1の検出の限界（参考解説）
 
-`solution` の検出は、ラベル・区切り記号（`:`・`=` など）・値が続く書式だけを見ます。次のような書き方は検出できず、平文のまま残り、失効もしません。
+文字列パターンによる検出は、ラベル・区切り記号（`:`・`=` など）・値が続く書式だけを見ます。次のような書き方は検出できず、平文のまま残り、失効もしません。
 
 - 区切り記号がない書き方（`パスワードは xxxx です`、`xxxx で入れます`）、対象にしていないラベル、画像や添付ファイルの中のパスワード
 - 値の途中に空白がある書き方（括弧や引用符で囲んでいない場合、最初の空白より後ろは残る）、4文字未満の値
@@ -107,19 +110,18 @@ docker compose up -d --build
 
 反対に、`パスワード：管理ツールを参照` のような秘密ではない投稿を拒否することもあります。**失効は検出の結果だけに頼らず**、チャットに書いた覚えのあるアカウントを人が洗い出し、登録簿に載っていないものも `docker compose exec console python3 console_admin.py reissue <login_id>` で再発行してください。
 
-### 3. 停止・ブランチ切り替え・答え合わせ
+### 3. 基本仕様チェックの実行と模範解答
 
-`main` と `solution` は Compose のプロジェクト名を分けています（`jusnity-chat-secret-exposure-lab-main` と `jusnity-chat-secret-exposure-lab-solution`）。同じポートを使うため、**ブランチを切り替える前に必ず `docker compose down -v` を実行してください**。
+修正できたら、コンテナを起動した状態で `./scripts/verify_basic.sh` を実行します。
 
 ```bash
 docker compose down -v
-git checkout solution
 docker compose up -d --build
-./scripts/verify_fixed.sh
+./scripts/verify_basic.sh
 docker compose down -v
 ```
 
-`verify_fixed.sh` は4つの層を1つずつ検査し、正常な操作（一般の投稿・担当者の取得・`ops_viewer` のログイン・正しい TOTP でのログインなど）が壊れていないことも確かめます。どれか1層でも `main` の状態に戻すと失敗します。
+初期状態の `main` では退職者トークンや個人データ添付への横断取得が通るため失敗（終了コード 1）します。修正後に `ALL BASIC CHECKS PASSED` と出れば基本チェック合格です。過去投稿伏せ字走査・有効期限消去・追記専用監査ログを含む全4層の模範解答（`.patch`）は [Jusnity 会員ビューア](https://jusnity.shian.space/drills/?lab=chat-secret-exposure-lab-cyber-records#member-solutions) に収録しています。
 
 ## 関連リンク（Jusnity）
 
